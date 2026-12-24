@@ -3,7 +3,7 @@ import { defineManifest } from '@crxjs/vite-plugin';
 export const manifest = defineManifest({
   manifest_version: 3,
   name: 'Apply Pilot',
-  version: '1.1.0',
+  version: '1.1.1',
   description: 'Automatically fill out job applications on various ATS platforms',
   permissions: [
     'storage',

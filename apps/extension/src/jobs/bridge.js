@@ -6,7 +6,7 @@ export async function employer(url, action, packet) {
   if (!form) return null;
   const lever = location.hostname === "jobs.lever.co";
   const text = (node) => node?.textContent.replace(/\s+/g, " ").trim();
-  const controls = () =>
+  const liveControls = () =>
     Array.from(form.querySelectorAll("input,textarea,select")).filter(
       (e) =>
         !e.disabled &&
@@ -16,6 +16,34 @@ export async function employer(url, action, packet) {
         !/captcha|turnstile/i.test(e.name || e.id) &&
         (e.type === "file" || e.getClientRects().length),
     );
+  // Greenhouse replaces the input with a progress bar and then a filename.
+  // Keep the original File in this extension's isolated world only. Never
+  // trust a matching filename from a different upload or a reloaded page.
+  const uploads = (globalThis.__applyPilotUploads ??= new WeakMap());
+  function controls() {
+    const result = liveControls();
+    if (lever || !packet || action === "inspect") return result;
+    for (const [i, f] of packet.fields.entries()) {
+      if (f.type !== "file" || result.some((e) => e.id === f.id)) continue;
+      const group = document
+        .getElementById("upload-label-" + f.id)
+        ?.closest(".file-upload");
+      if (!group || !form.contains(group)) continue;
+      const record = uploads.get(group),
+        node = group.querySelector(".file-upload__filename");
+      if (
+        record &&
+        node &&
+        record.node === node &&
+        text(node) === record.input.files[0]?.name &&
+        !group.querySelector('[role="progressbar"]') &&
+        group.getAttribute("aria-invalid") !== "true" &&
+        group.getAttribute("aria-required") === String(f.required)
+      )
+        result.splice(i, 0, record.input);
+    }
+    return result;
+  }
   const grouped = (e) =>
     lever && e.type === "checkbox" && e.closest('[data-qa="checkboxes"]');
   const key = (e) =>
@@ -24,7 +52,7 @@ export async function employer(url, action, packet) {
       : lever
         ? e.name
         : e.id || e.name;
-  const combo = (e) => e.role === "combobox";
+  const combo = (e) => e.getAttribute("role") === "combobox";
   function inspect() {
     const fields = [];
     for (const e of controls()) {
@@ -46,6 +74,12 @@ export async function employer(url, action, packet) {
         .replace(/[✱*]$/, "")
         .trim();
       const required =
+        (e.type === "file" &&
+          (e.closest(".file-upload")?.getAttribute("aria-required") ===
+            "true" ||
+            !!e.closest(".file-upload")?.querySelector(".required") ||
+            (!e.isConnected &&
+              packet?.fields.find((f) => f.id === id)?.required))) ||
         e.required ||
         e.getAttribute("aria-required") === "true" ||
         !!li?.querySelector(".required");
@@ -105,6 +139,16 @@ export async function employer(url, action, packet) {
       "group",
       "groupRequired",
     ]);
+  if (action === "audit" && !lever) {
+    for (const [i, f] of packet.fields.entries()) {
+      if (
+        f.type === "file" &&
+        !fields.some((x) => x.id === f.id) &&
+        document.getElementById("upload-label-" + f.id)?.closest(".file-upload")
+      )
+        fields.splice(i, 0, f);
+    }
+  }
   if (signature(fields) !== signature(packet.fields)) {
     if (action === "submit") return "changed";
     throw Error("Questions changed");
@@ -113,11 +157,110 @@ export async function employer(url, action, packet) {
     const root =
       e.closest('[class*="__control"],[class*="-control"]') ||
       e.parentElement.parentElement;
-    return (
-      text(
-        root.querySelector('[class*="single-value"],[class*="singleValue"]'),
-      ) || ""
+    const single = root.querySelector(
+      '[class*="single-value"],[class*="singleValue"]',
     );
+    if (
+      e.id === "country" &&
+      text(single) === "+1" &&
+      single.querySelector(".iti__us")
+    )
+      return "United States +1";
+    return (
+      text(single) ||
+      Array.from(
+        root.querySelectorAll(".select__multi-value__label"),
+        text,
+      ).join(", ")
+    );
+  }
+  async function guide() {
+    const choices = fields.filter(
+      (f, i) => f.type === "combo" && packet.values[i],
+    );
+    if (!choices.length || location.hostname !== "job-boards.greenhouse.io")
+      return;
+    const note = document.createElement("aside");
+    note.setAttribute("role", "status");
+    note.style.cssText =
+      "position:fixed;top:12px;right:16px;z-index:2147483647;background:#11294a;color:white;padding:16px;border-radius:10px;font:16px/1.5 system-ui;max-width:410px;box-shadow:0 3px 15px #0003";
+    const msg = document.createElement("div"),
+      stop = document.createElement("button");
+    stop.type = "button";
+    stop.textContent = "Stop guided fill";
+    stop.style.cssText =
+      "color:white;background:transparent;border:1px solid white;border-radius:5px;margin-top:8px;padding:5px";
+    let stopped = false;
+    stop.onclick = () => {
+      stopped = true;
+      note.remove();
+    };
+    note.append(msg, stop);
+    document.body.append(note);
+    try {
+      for (const [i, f] of choices.entries()) {
+        const e = document.getElementById(f.id),
+          value = packet.values[fields.indexOf(f)];
+        if (
+          !note.isConnected ||
+          !form.contains(e) ||
+          location.href.split("#")[0] !== url
+        )
+          return;
+        if (selected(e)) continue;
+        const city = e.id === "candidate-location";
+        msg.textContent =
+          "Apply Pilot · " +
+          (i + 1) +
+          " of " +
+          choices.length +
+          " · " +
+          value +
+          " — " +
+          (city ? "Type " + value.split(",")[0] : "Press ↓ to open this menu") +
+          ". Only an exact match will be selected.";
+        e.scrollIntoView({ block: "center", behavior: "instant" });
+        e.focus({ preventScroll: true });
+        const end = Date.now() + 60000;
+        while (
+          note.isConnected &&
+          e.isConnected &&
+          document.activeElement === e &&
+          !selected(e)
+        ) {
+          if (
+            Date.now() > end ||
+            document.hidden ||
+            location.href.split("#")[0] !== url
+          )
+            return;
+          const list = document.getElementById(e.getAttribute("aria-controls"));
+          if (list && e.getAttribute("aria-expanded") === "true") {
+            const matches = Array.from(
+              list.querySelectorAll('[role="option"]'),
+            ).filter(
+              (o) =>
+                o.getClientRects().length &&
+                o.getAttribute("aria-disabled") !== "true" &&
+                text(o) === value,
+            );
+            if (matches.length === 1) {
+              if (signature(inspect()) !== signature(packet.fields)) return;
+              matches[0].click();
+              await pause(220);
+              if (selected(e) !== value) return;
+              break;
+            }
+            if (!city && list.querySelector('[role="option"]')) return;
+          }
+          await pause(80);
+        }
+        if (selected(e) !== value) return;
+      }
+    } finally {
+      note.remove();
+      if (stopped) throw Error("Guided fill stopped");
+    }
   }
   function read(e) {
     if (combo(e)) return selected(e);
@@ -129,6 +272,35 @@ export async function employer(url, action, packet) {
     if (e.type === "file") return e.files[0]?.name || "";
     return e.value;
   }
+  const same = (e, a, b) =>
+    e.type === "tel"
+      ? a.replace(/[ ()-]/g, "") === b.replace(/[ ()-]/g, "")
+      : a === b;
+  if (action === "audit")
+    return fields.map((f, i) => {
+      const e = controls().find((x) => key(x) === f.id);
+      if (!e) {
+        const group = document
+          .getElementById("upload-label-" + f.id)
+          ?.closest(".file-upload");
+        const bar = group?.querySelector('[role="progressbar"]');
+        return {
+          ok: false,
+          actual: bar
+            ? "Uploading · " + bar.getAttribute("aria-valuenow") + "%"
+            : group?.innerText || "Check on employer form",
+        };
+      }
+      const actual = read(e);
+      return {
+        actual,
+        ok:
+          (!f.required || !!actual.trim()) &&
+          same(e, actual, packet.values[i]) &&
+          e.validity.valid &&
+          e.getAttribute("aria-invalid") !== "true",
+      };
+    });
   function check() {
     if (
       !form.isConnected ||
@@ -145,10 +317,7 @@ export async function employer(url, action, packet) {
         throw Error("Missing choice");
       const expected = packet.values[i],
         actual = read(e);
-      const equal =
-        e.type === "tel"
-          ? actual.replace(/[ ()-]/g, "") === expected.replace(/[ ()-]/g, "")
-          : actual === expected;
+      const equal = same(e, actual, expected);
       if (
         (f.required && !actual.trim()) ||
         !equal ||
@@ -175,11 +344,22 @@ export async function employer(url, action, packet) {
     return values;
   }
   if (action === "fill") {
+    await guide();
+    if (
+      signature(inspect()) !== signature(packet.fields) ||
+      location.href.split("#")[0] !== url
+    )
+      throw Error("Page changed");
+    const pending = [];
     for (const [i, f] of fields.entries()) {
       const value = packet.values[i],
         e = controls().find((x) => key(x) === f.id);
       if (!e) continue;
-      if (read(e) === value) continue;
+      if (
+        read(e) === value ||
+        (!value && ["file", "checkbox"].includes(e.type))
+      )
+        continue;
       if (f.type === "file") {
         const file = packet.files[i],
           data = new DataTransfer();
@@ -191,6 +371,12 @@ export async function employer(url, action, packet) {
           ),
         );
         e.files = data.files;
+        const group = e.closest(".file-upload");
+        if (!lever && group && !group.querySelector(".file-upload__filename")) {
+          const record = { input: e, node: null };
+          uploads.set(group, record);
+          pending.push({ group, record });
+        }
       } else if (combo(e)) {
         // Hosted autocomplete fields require a choice from the employer.
         continue;
@@ -211,6 +397,18 @@ export async function employer(url, action, packet) {
         e.dispatchEvent(new Event(name, { bubbles: true }));
     }
     await pause(800);
+    const deadline = Date.now() + 20000;
+    while (pending.length && Date.now() < deadline) {
+      for (const { group, record } of pending) {
+        if (!record.node)
+          record.node = group.querySelector(".file-upload__filename");
+      }
+      if (
+        pending.every(({ record }) => record.node || record.input.isConnected)
+      )
+        break;
+      await pause(180);
+    }
     check();
     return true;
   }
@@ -230,7 +428,7 @@ export async function employer(url, action, packet) {
     for (const [i, f] of fields.entries())
       if (packet.files[i]) {
         const e = controls().find((x) => key(x) === f.id),
-          file = e.files[0];
+          file = e?.files[0];
         if (!file) return "changed";
         const bytes = new Uint8Array(await file.arrayBuffer()),
           expected = atob(packet.files[i].data);

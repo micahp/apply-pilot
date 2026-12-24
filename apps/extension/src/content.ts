@@ -7,7 +7,7 @@ import {
   validateProfile,
   type FillReport,
 } from './autofill';
-import { dataUrlToFile, chooseComboboxOption, isDisplayed } from './autofill/dom';
+import { dataUrlToFile } from './autofill/dom';
 import { initFloatingPanel } from './ui/floatingPanel';
 
 const HIGHLIGHT_CLASS = 'autoapply-needs-attention';
@@ -68,22 +68,6 @@ function syncPanel(): void {
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   switch (message?.action) {
-    case 'reviewedChoices': {
-      // Use only explicitly reviewed answers. Never rerun the full profile over edits.
-      if (_sender.id !== chrome.runtime.id || _sender.url !== chrome.runtime.getURL('src/jobs/index.html') ||
-          location.href.split('#')[0] !== message.url || location.hostname !== 'job-boards.greenhouse.io') return false;
-      const applyChoices = async () => {
-        for (const {id, value} of message.choices) {
-          const input = document.getElementById(id);
-          if (!(input instanceof HTMLInputElement) || input.getAttribute('role') !== 'combobox' ||
-              !input.closest('form#application-form') || !isDisplayed(input)) continue;
-          await chooseComboboxOption(input, [value], labels => labels.findIndex(label =>
-            label.toLowerCase() === value.trim().toLowerCase()));
-        }
-      };
-      applyChoices().then(() => sendResponse(true)).catch(() => sendResponse(false));
-      return true;
-    }
     case 'fillFields':
       runAutofill(message.profileData)
         .then((report) => sendResponse({ success: true, report }))

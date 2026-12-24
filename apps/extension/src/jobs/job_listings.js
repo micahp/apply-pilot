@@ -3,10 +3,11 @@ import { discover, directory, parseBoard, defaults, names } from "./feed.js";
 import { normalizeProfile, classifyField } from "../autofill";
 import { resolveAnswer, customAnswerFor } from "../autofill/answers";
 import { matchOption, answerText } from "../autofill/options";
+const ext = globalThis.browser ?? chrome;
 const $ = (s) => document.querySelector(s),
   dialog = $("dialog"),
   body = $("#body"),
-  storage = chrome.storage.local;
+  storage = ext.storage.local;
 const esc = (s) =>
   String(s ?? "")
     .replaceAll("&", "&amp;")
@@ -325,7 +326,7 @@ function detail() {
   else
     button(
       "Open listing ↗",
-      () => chrome.tabs.create({ url: j.original }),
+      () => ext.tabs.create({ url: j.original }),
       true,
       $(".actions"),
     );
@@ -386,7 +387,7 @@ function closeDialog() {
   if (busy) return;
   run++;
   dialog.close();
-  if (tab) chrome.tabs.remove(tab).catch(() => {});
+  if (tab) ext.tabs.remove(tab).catch(() => {});
   tab = null;
 }
 $("#close").onclick = closeDialog;
@@ -444,7 +445,7 @@ $("#profile").onclick = () => {
       "</textarea></label>",
   );
   button("Edit application profile", () =>
-    chrome.tabs.create({ url: chrome.runtime.getURL("src/popup/index.html") }),
+    ext.tabs.create({ url: ext.runtime.getURL("src/popup/index.html") }),
   );
   button(
     "Save preferences",
@@ -508,9 +509,8 @@ function progress(n) {
     .join("");
 }
 const execute = async (id, func, ...args) =>
-  (
-    await chrome.scripting.executeScript({ target: { tabId: id }, func, args })
-  )[0]?.result;
+  (await ext.scripting.executeScript({ target: { tabId: id }, func, args }))[0]
+    ?.result;
 async function prepare(j) {
   const token = ++run;
   openDialog(j.name + " · " + j.title);
@@ -526,16 +526,16 @@ async function prepare(j) {
   }
   if (token !== run) return;
 
-  const t = await chrome.tabs.create({ url: j.url, active: false });
+  const t = await ext.tabs.create({ url: j.url, active: false });
   if (token !== run) {
-    chrome.tabs.remove(t.id);
+    ext.tabs.remove(t.id);
     return;
   }
   tab = t.id;
   let fields;
   for (let n = 0; n < 50 && token === run; n++) {
     await sleep(400);
-    const state = await chrome.tabs.get(t.id).catch(() => null);
+    const state = await ext.tabs.get(t.id).catch(() => null);
     if (!state) break;
     if (state.status !== "complete") continue;
     try {
@@ -561,7 +561,7 @@ function handoff(message) {
   button(
     "Open employer tab",
     async () => {
-      await chrome.tabs.update(employerTab, { active: true });
+      await ext.tabs.update(employerTab, { active: true });
       closeDialog();
     },
     true,
@@ -667,7 +667,8 @@ function edit(
     else el.value = values[i];
 
     if (f.max > 0) el.maxLength = f.max;
-    el.required = f.type !== "combo" && f.required && !files[i];
+    el.required =
+      !["combo", "checkbox"].includes(f.type) && f.required && !files[i];
     label.append(el);
     form.append(label);
     if (
@@ -739,7 +740,9 @@ function edit(
       if (
         fields.some(
           (f, i) =>
-            (f.type !== "combo" && f.required && !next[i].trim()) ||
+            (!["combo", "checkbox"].includes(f.type) &&
+              f.required &&
+              !next[i].trim()) ||
             (f.max > 0 && next[i].length > f.max),
         )
       )
@@ -750,7 +753,7 @@ function edit(
     true,
   );
 }
-function summary(fields, values) {
+function summary(fields, values, audit) {
   return (
     "<dl>" +
     fields
@@ -758,6 +761,13 @@ function summary(fields, values) {
         (f, i) =>
           "<dt>" +
           esc(f.label) +
+          (audit
+            ? audit[i].ok
+              ? audit[i].actual
+                ? " · Verified"
+                : " · Blank"
+              : " · Needs review"
+            : "") +
           "</dt><dd>" +
           esc(
             f.options?.find((o) => o[0] === values[i])?.[1] ||
@@ -787,25 +797,43 @@ function preview(j, fields, packet) {
       busy = true;
       progress(3);
       screenBody("Writing and checking each field…");
-      const choices = fields.flatMap((f, i) =>
-        f.type === "combo" && packet.values[i]
-          ? [{ id: f.id, value: packet.values[i] }]
-          : [],
-      );
-      if (choices.length)
-        await chrome.tabs
-          .sendMessage(tab, { action: "reviewedChoices", url: j.url, choices })
-          .catch(() => false);
+      if (fields.some((f, i) => f.type === "combo" && packet.values[i]))
+        await ext.tabs.update(tab, { active: true }).catch(() => null);
       const ok = await execute(tab, employer, j.url, "fill", packet).catch(
         () => false,
       );
       busy = false;
       if (!ok) {
+        const refresh = async () => {
+          const token = run;
+          const audit = await execute(
+            tab,
+            employer,
+            j.url,
+            "audit",
+            packet,
+          ).catch(() => null);
+          if (token !== run) return;
+          const section = $("#verified");
+          if (section)
+            section.innerHTML = audit
+              ? "<h3>" +
+                audit.filter((x) => x.ok && x.actual).length +
+                " of " +
+                fields.length +
+                " answers verified</h3>" +
+                summary(
+                  fields,
+                  audit.map((x) => x.actual),
+                  audit,
+                )
+              : "Unable to verify the live form. Check the employer tab.";
+        };
         screenBody(
-          "<h2>Finish on the employer form</h2><p>Check missing answers and dropdowns in the employer tab. Leave the attachments in place and return here before submitting.</p>" +
-            content,
+          "<h2>Finish on the employer form</h2><p>Check missing answers and dropdowns in the employer tab. Leave the attachments in place and return here before submitting.</p><section id=verified>Checking…</section>",
         );
-        button("Open form", () => chrome.tabs.update(tab, { active: true }));
+        await refresh();
+        button("Open form", () => ext.tabs.update(tab, { active: true }));
         button(
           "Check answers again",
           async () => {
@@ -819,6 +847,7 @@ function preview(j, fields, packet) {
             ).catch(() => null);
             if (token !== run) return;
             if (!values) {
+              await refresh();
               $("#error").textContent =
                 "The form is incomplete or has changed. Review the employer tab. If the questions changed, finish there.";
               return;
@@ -829,7 +858,7 @@ function preview(j, fields, packet) {
           true,
         );
         button("Finish manually", async () => {
-          await chrome.tabs.update(tab, { active: true });
+          await ext.tabs.update(tab, { active: true });
           tab = null;
           closeDialog();
         });
@@ -848,8 +877,8 @@ function preview(j, fields, packet) {
         button("Edit answers", async () => {
           busy = true;
           try {
-            await chrome.tabs.remove(tab).catch(() => {});
-            tab = (await chrome.tabs.create({ url: j.url, active: false })).id;
+            await ext.tabs.remove(tab).catch(() => {});
+            tab = (await ext.tabs.create({ url: j.url, active: false })).id;
             edit(j, fields, packet.values, packet.files);
           } finally {
             busy = false;
@@ -1005,7 +1034,7 @@ storage
       imports = data.scrapedJobs;
     load();
   });
-chrome.storage.onChanged.addListener((changes, area) => {
+ext.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.profile)
     updateProfile(changes.profile.newValue, profile);
 });
