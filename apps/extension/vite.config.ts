@@ -262,6 +262,7 @@ export default defineConfig({
   build: {
     outDir: '../../dist/apps/extension',
     emptyOutDir: true,
+    commonjsOptions: { include: [/node_modules/, /job-sources\.cjs$/] },
     rollupOptions: {
       input: {
         popup: resolve(__dirname, 'src/popup/index.html'),

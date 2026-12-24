@@ -100,7 +100,7 @@ const Popup: React.FC = () => {
   return (
     <div className="popup">
       <div className="header">
-        <h1>AutoApply</h1>
+        <h1>Apply Pilot</h1>
         <div className="header-buttons">
           <button className="options-btn" onClick={() => importInput.current?.click()} title="Load a profile.json (same format as the auto-apply script)">
             Import

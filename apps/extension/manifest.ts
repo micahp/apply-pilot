@@ -2,8 +2,8 @@ import { defineManifest } from '@crxjs/vite-plugin';
 
 export const manifest = defineManifest({
   manifest_version: 3,
-  name: 'AutoApply',
-  version: '0.1.0',
+  name: 'Apply Pilot',
+  version: '1.1.0',
   description: 'Automatically fill out job applications on various ATS platforms',
   permissions: [
     'storage',
@@ -11,6 +11,13 @@ export const manifest = defineManifest({
     'scripting'
   ],
   host_permissions: [
+    'https://hn.algolia.com/*',
+    'https://remotive.com/*',
+    'https://jobicy.com/*',
+    'https://remoteok.com/*',
+    'https://www.arbeitnow.com/*',
+    'https://himalayas.app/*',
+
     '*://workday.com/*',
     '*://*.workday.com/*',
     '*://greenhouse.io/*',
@@ -54,12 +61,6 @@ export const manifest = defineManifest({
     '128': 'assets/icon-128.png'
   },
   options_page: 'src/options/index.html',
-  web_accessible_resources: [
-    {
-      resources: ['src/jobs/index.html', 'src/jobs/job_listings.js', 'src/jobs/styles.css'],
-      matches: ['<all_urls>']
-    }
-  ],
   background: {
     service_worker: 'src/background.ts',
     type: 'module'

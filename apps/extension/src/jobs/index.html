@@ -1,28 +1,74 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI / LLM Job Listings — AutoApply</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header>
-    <h1>🤖 AI & LLM Engineering Jobs</h1>
-    <div class="header-controls">
-      <select id="source-filter">
-        <option value="all">All Sources</option>
-      </select>
-      <input type="text" id="search-input" placeholder="Search jobs, companies, skills...">
-      <button id="refresh-btn">🔄 Refresh</button>
-    </div>
-  </header>
-  <main>
-    <div id="stats"></div>
-    <div id="job-listings-container">
-      <div id="status"><span class="loading-spinner"></span> Loading job listings...</div>
-    </div>
-  </main>
-  <script type="module" src="job_listings.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Apply Pilot</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong
+          ><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="#244ee9" />
+            <path fill="white" d="M5 17 30 6 19 31 16 21 25 11 14 19Z" /></svg
+          >Apply Pilot</strong
+        ><button id="board" class="on">Find jobs</button
+        ><button id="saved">Saved</button
+        ><button id="history">Applications</button
+        ><button id="profile">My profile</button>
+      </nav>
+    </header>
+    <main>
+      <section id="browse">
+        <div class="row">
+          <h1>Find jobs</h1>
+          <div>
+            <button id="manage">Sources</button>
+            <button id="reload">↻　Refresh</button>
+          </div>
+        </div>
+        <div id="filters">
+          <input
+            type="search"
+            id="q"
+            aria-label="Job or company"
+            placeholder="Title, company or skill"
+          /><input
+            type="search"
+            id="where"
+            aria-label="Location"
+            placeholder="City, country or remote"
+          /><select id="source" aria-label="Source">
+            <option value="">All sources</option></select
+          ><select id="mode" aria-label="Application method">
+            <option value="">All methods</option>
+            <option value="review">Apply in Pilot</option>
+            <option value="site">On site</option>
+          </select>
+        </div>
+        <div class="row meta">
+          <span id="count" role="status"></span><span id="health"></span>
+        </div>
+        <div id="columns">
+          <aside id="list"></aside>
+          <article id="detail"></article>
+        </div>
+      </section>
+      <section id="log" hidden></section>
+    </main>
+    <dialog>
+      <div class="row">
+        <strong id="caption"></strong
+        ><button aria-label="Close" id="close">✕</button>
+      </div>
+      <div id="steps" aria-live="polite"></div>
+      <div id="body"></div>
+      <p role="alert" id="error"></p>
+      <footer></footer>
+    </dialog>
+
+    <script type="module" src="job_listings.js"></script>
+  </body>
 </html>
