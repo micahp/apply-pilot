@@ -1,0 +1,307 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f7fb;
+  color: #16203c;
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #dfe4ee;
+}
+nav,
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 4%;
+}
+nav,
+.row,
+strong,
+footer,
+#filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+nav {
+  height: 74px;
+}
+strong {
+  font-size: 19px;
+  letter-spacing: -0.7px;
+}
+nav strong {
+  margin-right: 24px;
+}
+#profile {
+  margin-left: auto;
+  border: 1px solid #dae0ee;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #d6ddea;
+  border-radius: 10px;
+  padding: 11px 15px;
+  max-width: 100%;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+button:hover,
+.on {
+  color: #214cdc;
+  background: #edf2ff;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+nav button {
+  border: none;
+}
+h1,
+h2 {
+  letter-spacing: -1px;
+  line-height: 1.22;
+}
+h1 {
+  font-size: 36px;
+  margin: 32px 0 22px;
+}
+h2 {
+  font-size: 27px;
+  margin: 18px 0 8px;
+}
+.row {
+  justify-content: space-between;
+}
+.meta,
+small,
+p {
+  color: #596680;
+}
+.meta {
+  font-size: 13px;
+  margin: 17px 0;
+}
+#filters input {
+  flex: 1;
+}
+#q {
+  flex: 1.6 !important;
+}
+#columns {
+  display: grid;
+  grid-template-columns: 37% 1fr;
+  gap: 22px;
+}
+aside,
+article {
+  height: calc(100vh - 300px);
+  min-height: 350px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.card,
+article,
+details,
+dialog {
+  background: white;
+  border: 1px solid #dfe4ef;
+  border-radius: 16px;
+}
+.card,
+details {
+  display: block;
+  padding: 20px;
+  margin-bottom: 10px;
+  text-align: left;
+  width: 100%;
+}
+.card.active {
+  border-color: #2854ed;
+  box-shadow: inset 0 0 0 1px #2854ed;
+  background: #f0f4ff;
+}
+.card b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.32;
+  margin: 11px 0 5px;
+}
+.card small,
+small {
+  font-size: 13px;
+  font-weight: 400;
+}
+.logo {
+  display: inline-grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 10px;
+  background: #1c315e;
+  color: white;
+  margin-right: 10px;
+  font-size: 17px;
+  font-weight: bold;
+}
+.coinbase {
+  background: #1652f0;
+}
+.binance {
+  background: #ffce37;
+  color: #131927;
+}
+.ripple {
+  background: #087879;
+}
+.okx {
+  background: black;
+}
+article {
+  padding: 30px;
+}
+.primary,
+.primary:hover {
+  background: #244ee9;
+  color: white;
+  border-color: transparent;
+}
+.primary:hover {
+  background: #1639c4;
+}
+a {
+  color: #234acb;
+}
+article .actions {
+  margin: 22px 0;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e3e7ef;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.copy,
+dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+dialog {
+  width: min(660px, 95vw);
+  padding: 24px;
+  max-height: 91vh;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #0a193e77;
+}
+footer {
+  position: sticky;
+  bottom: -24px;
+  background: white;
+  justify-content: flex-end;
+  padding: 14px 0;
+  border-top: 1px solid #e2e7f2;
+  flex-wrap: wrap;
+}
+label,
+dt {
+  display: block;
+  font-weight: 600;
+  margin: 15px 0 5px;
+  font-size: 14px;
+}
+label input:not([type="checkbox"]),
+label select,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-weight: 400;
+}
+textarea {
+  min-height: 110px;
+}
+.done {
+  color: #08765d;
+}
+.current {
+  color: #234ce6;
+  font-weight: 600;
+}
+#steps {
+  background: #f3f6fb;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 15px 0;
+  font-size: 14px;
+  color: #63708a;
+}
+#steps:empty,
+#error:empty {
+  display: none;
+}
+#error {
+  color: #a12d28;
+}
+dd {
+  margin: 0;
+}
+summary {
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid #85afff;
+}
+@media (max-width: 760px) {
+  nav,
+  #filters {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 4px;
+    padding-block: 8px;
+  }
+  nav strong {
+    width: 100%;
+  }
+  nav button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  #filters input {
+    min-width: 100%;
+  }
+  #columns {
+    display: block;
+  }
+  aside {
+    min-height: 0;
+    height: 215px;
+  }
+  article {
+    height: auto;
+    padding: 18px;
+    margin: 12px 0;
+  }
+  .meta {
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 28px;
+  }
+}
