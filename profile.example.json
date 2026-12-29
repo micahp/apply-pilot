@@ -1,0 +1,48 @@
+{
+  "personal": {
+    "firstName": "",
+    "lastName": "",
+    "preferredName": "",
+    "email": "",
+    "phone": "",
+    "city": "",
+    "state": "",
+    "zipCode": "",
+    "country": "United States",
+    "linkedIn": "",
+    "github": "",
+    "website": ""
+  },
+  "workExperience": [
+    { "company": "", "title": "", "startDate": "2022-01", "endDate": "", "current": true, "location": "", "description": "" }
+  ],
+  "education": [
+    { "institution": "", "degree": "Bachelor's", "fieldOfStudy": "", "startDate": "", "endDate": "", "gpa": "" }
+  ],
+  "skills": ["Python", "TypeScript"],
+  "preferences": {
+    "workAuthorized": "Yes",
+    "requiresSponsorship": "No",
+    "willingToRelocate": "",
+    "desiredSalary": "",
+    "availableStartDate": "",
+    "howDidYouHear": "Company website"
+  },
+  "eeo": {
+    "gender": "",
+    "race": "",
+    "hispanicOrLatino": "",
+    "veteranStatus": "",
+    "disabilityStatus": ""
+  },
+  "documents": {
+    "coverLetter": "I'm excited to apply for the {{title}} role at {{company}}..."
+  },
+  "customAnswers": [
+    { "question": "years of experience", "answer": "8" },
+    { "question": "/why (do you want to|are you interested in) (work|join)/", "answer": "..." },
+    { "question": "privacy", "answer": "Yes" }
+  ],
+  "resumePath": "./resume.pdf",
+  "coverLetterPath": ""
+}

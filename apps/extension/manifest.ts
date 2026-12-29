@@ -2,8 +2,8 @@ import { defineManifest } from '@crxjs/vite-plugin';
 
 export const manifest = defineManifest({
   manifest_version: 3,
-  name: 'AutoApply',
-  version: '0.1.0',
+  name: 'Apply Pilot',
+  version: '1.1.1',
   description: 'Automatically fill out job applications on various ATS platforms',
   permissions: [
     'storage',
@@ -11,6 +11,13 @@ export const manifest = defineManifest({
     'scripting'
   ],
   host_permissions: [
+    'https://hn.algolia.com/*',
+    'https://remotive.com/*',
+    'https://jobicy.com/*',
+    'https://remoteok.com/*',
+    'https://www.arbeitnow.com/*',
+    'https://himalayas.app/*',
+
     '*://workday.com/*',
     '*://*.workday.com/*',
     '*://greenhouse.io/*',
@@ -21,7 +28,24 @@ export const manifest = defineManifest({
     '*://*.taleo.net/*',
     '*://*.ashbyhq.com/*',
     '*://*.workable.com/*',
-    '*://*.icims.com/*'
+    '*://*.icims.com/*',
+    '*://*.smartrecruiters.com/*',
+    '*://*.myworkdayjobs.com/*',
+    '*://*.bamboohr.com/*',
+    '*://*.breezy.hr/*',
+    '*://*.recruitee.com/*',
+    '*://*.jazzhr.com/*',
+    '*://*.applytojob.com/*',
+    '*://*.personio.com/*',
+    '*://*.zohorecruit.com/*',
+    '*://jobs.lever.co/*',
+    '*://boards.greenhouse.io/*',
+    '*://*.linkedin.com/*',
+    '*://*.indeed.com/*',
+    '*://*.ycombinator.com/*',
+    '*://*.workatastartup.com/*',
+    '*://*.wellfound.com/*',
+    '*://*.angel.co/*'
   ],
   action: {
     default_popup: 'src/popup/index.html',
@@ -54,7 +78,24 @@ export const manifest = defineManifest({
         '*://*.taleo.net/*',
         '*://*.ashbyhq.com/*',
         '*://*.workable.com/*',
-        '*://*.icims.com/*'
+        '*://*.icims.com/*',
+        '*://*.smartrecruiters.com/*',
+        '*://*.myworkdayjobs.com/*',
+        '*://*.bamboohr.com/*',
+        '*://*.breezy.hr/*',
+        '*://*.recruitee.com/*',
+        '*://*.jazzhr.com/*',
+        '*://*.applytojob.com/*',
+        '*://*.personio.com/*',
+        '*://*.zohorecruit.com/*',
+        '*://jobs.lever.co/*',
+        '*://boards.greenhouse.io/*',
+        '*://*.linkedin.com/*',
+        '*://*.indeed.com/*',
+        '*://*.ycombinator.com/*',
+        '*://*.workatastartup.com/*',
+        '*://*.wellfound.com/*',
+        '*://*.angel.co/*'
       ],
       js: ['src/content.ts'],
       css: ['content.css']
